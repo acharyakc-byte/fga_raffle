@@ -1,16 +1,28 @@
-// Tiny fetch wrapper. Vite proxies /api to the backend in dev.
+
+// API base URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+
+// Tiny fetch wrapper
 async function call(url, { method = 'GET', body, token } = {}) {
-  const res = await fetch('/api' + url, {
+  const res = await fetch(`${API_BASE_URL}/api${url}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
-  })
-  const data = await res.json().catch(() => ({}))
+  });
+
+  const data = await res.json().catch(() => ({}));
+
   if (!res.ok) {
-    const d = data.detail
-    throw new Error(Array.isArray(d) ? d.map((x) => x.msg).join(', ') : d || res.statusText)
+    const d = data.detail;
+    throw new Error(
+        Array.isArray(d) ? d.map((x) => x.msg).join(', ') : d || res.statusText
+    );
   }
-  return data
+
+  return data;
 }
 
 export const api = {
@@ -20,6 +32,7 @@ export const api = {
   sendCode: (id, email) => call(`/raffles/${id}/my-tickets/code`, { method: 'POST', body: { email } }),
   myTickets: (id, email, code) => call(`/raffles/${id}/my-tickets`, { method: 'POST', body: { email, code } }),
   resend: (email, raffle_id) => call('/tickets/resend', { method: 'POST', body: { email, raffle_id } }),
+
   // admin
   login: (password) => call('/admin/login', { method: 'POST', body: { password } }),
   adminRaffles: (token) => call('/admin/raffles', { token }),
@@ -28,4 +41,4 @@ export const api = {
   deleteRaffle: (token, id) => call(`/admin/raffles/${id}`, { method: 'DELETE', token }),
   tickets: (token, id) => call(`/admin/raffles/${id}/tickets`, { token }),
   draw: (token, id) => call(`/admin/raffles/${id}/draw`, { method: 'POST', token }),
-}
+};
