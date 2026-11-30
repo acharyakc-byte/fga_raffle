@@ -9,9 +9,10 @@ A website that sells tickets for several raffles, shown as cards. Each raffle ha
 | Frontend | React, React DOM | 18.3.1 |
 | Build tool | Vite, @vitejs/plugin-react | 5.4.8, 4.3.1 |
 | Backend | FastAPI | 0.115.0 |
-| Server | Uvicorn (`[standard]`) | 0.30.6 |
+| Server | Uvicorn (plain, no `[standard]` extra, so it installs on any Python) | 0.30.6 |
 | Database layer | SQLAlchemy | 2.0.35 |
 | Auth | PyJWT (HS256) | 2.9.0 |
+| PostgreSQL driver | psycopg 3 (`psycopg[binary]`) | 3.2.3 |
 | PDF tickets | reportlab | 4.2.5 |
 | Database | SQLite (dev), PostgreSQL planned for hosting | n/a |
 | Runtime | Python 3.12 or 3.13, Node 18 or newer | n/a |
@@ -24,6 +25,10 @@ A website that sells tickets for several raffles, shown as cards. Each raffle ha
 ```
 backend/main.py            whole API: models, public + admin routes, draw logic, email
 backend/pdf_tickets.py     builds the ticket PDF that is emailed (reportlab)
+GRAPH_SETUP.md             Microsoft 365 (Graph) email setup, limited to one mailbox
+DEPLOY.md                  free hosting guide (Render + Neon), render.yaml is the Render blueprint
+backend/mailer.py          sends email through Gmail, M365 (SMTP or Graph), Yahoo, iCloud, Zoho, SendGrid, Mailgun, Brevo, Postmark or any SMTP server
+backend/test_mail.py       command-line check of the email settings
 backend/.env.example       settings template
 frontend/src/App.jsx       Public site (RaffleCard) + Admin page + hash routing
 frontend/src/Tickets.jsx   Ticket, TicketStack, TicketsModal
@@ -34,7 +39,7 @@ frontend/vite.config.js    proxies /api to http://localhost:8000
 ```
 
 ## Data model
-- **Raffle**: title, subtitle, price_cents, cap, tone (pink, yellow, blue or green), active (visible on site).
+- **Raffle**: title, subtitle, price_cents, cap, tone (pink, yellow, blue or green), active (visible on site), draw_at (draw date and time, wall-clock, optional), terms (terms and conditions text).
 - **Prize**: raffle_id, rank, name, value.
 - **Draw**: raffle_id, status (open or drawn). Each raffle always has one open round, and a new one opens after each draw.
 - **Ticket**: draw_id, number, name, email.
@@ -47,6 +52,8 @@ frontend/vite.config.js    proxies /api to http://localhost:8000
 
 ## Key behaviours
 - **Draw:** done on the server with Python's `secrets` module, one distinct ticket per prize. The browser only plays back the result as an animation.
+- **Info icon:** the (i) next to a raffle's title opens a popup with the draw date, price, tickets left, prizes and the terms. The draw date is cleared automatically after a draw (shows "To be announced" until an admin sets the next one). Dates have no timezone: they are shown as the wall-clock time the admin entered.
+- **Older databases:** `ensure_columns()` in `main.py` adds the `draw_at` and `terms` columns on startup. Use Alembic once the schema changes often.
 - **New raffles** start hidden until "Visible on website" is ticked.
 - **Deleting a raffle** is blocked once it has sales or draw history. Hide it instead.
 - **Lowering the cap** can't go below tickets already sold.
@@ -64,7 +71,11 @@ frontend/vite.config.js    proxies /api to http://localhost:8000
 | `ADMIN_PASSWORD` | `0000` (change it) |
 | `JWT_SECRET` | dev value (change it) |
 | `CORS_ORIGINS` | `http://localhost:5173` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | optional; with `SMTP_HOST` empty, emails print in the backend terminal |
+| `MAIL_PROVIDER` | empty = dev mode. One of gmail, m365, yahoo, icloud, zoho, sendgrid, mailgun, brevo, postmark, smtp, graph (see `backend/mailer.py` and `.env.example`) |
+| `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASS` | sender address and SMTP settings (a preset fills in host, port and security) |
+| `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET` | Microsoft 365 through the Graph API (`MAIL_PROVIDER=graph`, sends as `MAIL_FROM`) |
+
+Run `python test_mail.py you@example.com` (with the same variables set) to test sending. The backend logs the chosen service at startup as `[mail] ...`.
 
 The backend does not read `.env` files itself, so set variables in the shell or on the host.
 
@@ -82,7 +93,7 @@ The backend does not read `.env` files itself, so set variables in the shell or 
 5. **Resend isn't code-protected:** `POST /api/tickets/resend` only emails the PDF to the address that bought, so it leaks nothing, but it can be used to send a buyer repeated emails (limited to one a minute).
 6. **Rate limits** (resend and lookup) are stored in memory, so it resets on restart and isn't shared across servers.
 7. **No migrations:** tables are created automatically but never altered. Add Alembic before the schema changes again.
-8. **Hosting** needs PostgreSQL (SQLite files are lost on redeploy) and a `VITE_API_URL` setting in `api.js`.
+8. **Hosting:** free staging setup is described in `DEPLOY.md` (Render + Neon). Free Render blocks SMTP ports, so use `MAIL_PROVIDER=graph` or `brevo_api` there.
 9. **No automated tests yet.**
 10. **Legal:** check the raffle and gaming rules for your state before launch.
 

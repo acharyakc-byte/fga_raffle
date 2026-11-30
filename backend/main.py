@@ -1,7 +1,6 @@
 """FGA Raffle API: several raffles (cards), each with its own price, ticket cap, prizes and rolling draw.
 Run: uvicorn main:app --reload"""
-import os, secrets, hmac, hashlib, time, smtplib, datetime as dt
-from email.message import EmailMessage
+import os, secrets, hmac, hashlib, time, datetime as dt
 import jwt
 from fastapi import FastAPI, Depends, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,20 +9,23 @@ from sqlalchemy import create_engine, inspect, text, Column, Integer, String, Te
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
 from pdf_tickets import make_tickets_pdf
+from mailer import send_email, describe
 
 # NOTE: new default file name (raffle_v2.db) because the tables changed. Your old raffle.db is left untouched.
 DB_URL = os.getenv("DATABASE_URL", "sqlite:///raffle_v2.db")
+# hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs to be told to use the psycopg driver
+for _old in ("postgres://", "postgresql://"):
+    if DB_URL.startswith(_old):
+        DB_URL = "postgresql+psycopg://" + DB_URL[len(_old):]
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "0000")
 SECRET = os.getenv("JWT_SECRET", "dev-secret-change-me")
-ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")                 # leave empty to print emails in the terminal
-SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
-SMTP_USER = os.getenv("SMTP_USER", "maringantikc@gmail.com")
-SMTP_PASS = os.getenv("SMTP_PASS", "spxlsveybhbqlbqz")
-MAIL_FROM = os.getenv("MAIL_FROM", "raffle@example.com")
+ORIGINS = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 TONES = {"pink", "yellow", "blue", "green"}        # ticket paper colours
 
-engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})
+if DB_URL.startswith("sqlite"):
+    engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+else:   # PostgreSQL (Neon, Supabase, Render ...): reconnect if the server dropped an idle connection
+    engine = create_engine(DB_URL, pool_pre_ping=True, pool_recycle=300, connect_args={"prepare_threshold": None})
 SessionLocal = sessionmaker(bind=engine)
 Base = declarative_base()
 
@@ -115,7 +117,13 @@ seed()
 
 # ---------- app + helpers ----------
 app = FastAPI(title="FGA Raffle API")
+print("[mail]", describe())      # shows which email service is in use (never prints passwords)
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["*"], allow_headers=["*"])
+
+@app.get("/api/health")
+def health():
+    """Used by the host's health check and by uptime pingers."""
+    return {"ok": True}
 
 def get_db():
     db = SessionLocal()
@@ -194,33 +202,6 @@ def rate_limit(key: str, limit: int, window: int):
 def check_email(email: str):
     if "@" not in email or "." not in email.split("@")[-1]:
         raise HTTPException(400, "Please enter a valid email address")
-
-def send_email(to: str, subject: str, body: str, pdf: bytes | None = None, filename: str = "tickets.pdf"):
-    if not SMTP_HOST:   # dev mode: print the email and save the PDF to backend/outbox/ so you can open it
-        print(f"[email stub] to={to}\nsubject={subject}\n{body}\n")
-        if pdf:
-            os.makedirs("outbox", exist_ok=True)
-            path = os.path.join("outbox", f"{int(time.time())}-{filename}")
-            with open(path, "wb") as f:
-                f.write(pdf)
-            print(f"[email stub] PDF saved to {path}")
-        return
-    msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = MAIL_FROM, to, subject
-    msg.set_content(body)
-    if pdf:
-        msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=filename)
-    # port 465 = encrypted from the first byte (SMTP_SSL); 587/25 = start plain, then upgrade with STARTTLS
-    client = (smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=20) if SMTP_PORT == 465
-              else smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20))
-    with client as s:
-        s.ehlo()
-        if SMTP_PORT != 465:
-            s.starttls()
-            s.ehlo()
-        if SMTP_USER:
-            s.login(SMTP_USER, SMTP_PASS or "")
-        s.send_message(msg)
 
 def email_tickets(db: Session, r: Raffle, tix) -> bool:
     """Email these tickets as a PDF. Never raises, so a mail problem can't undo a purchase."""
