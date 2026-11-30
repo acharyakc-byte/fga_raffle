@@ -1,0 +1,44 @@
+# Render Blueprint: backend (FastAPI) + frontend (static site), both on Render's free plan.
+# Database: use Neon (free Postgres). Render's own free Postgres expires, so it is not used here.
+services:
+  - type: web
+    name: fga-raffle-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL          # Neon connection string (direct, not the -pooler one)
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS          # the address of the static site below, e.g. https://fga-raffle-site.onrender.com
+        sync: false
+      - key: MAIL_PROVIDER         # free Render blocks SMTP, so use graph or brevo_api
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GRAPH_TENANT_ID       # only for MAIL_PROVIDER=graph
+        sync: false
+      - key: GRAPH_CLIENT_ID
+        sync: false
+      - key: GRAPH_CLIENT_SECRET
+        sync: false
+      - key: BREVO_API_KEY         # only for MAIL_PROVIDER=brevo_api
+        sync: false
+
+  - type: web
+    name: fga-raffle-site
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL          # the address of the API above, e.g. https://fga-raffle-api.onrender.com
+        sync: false
