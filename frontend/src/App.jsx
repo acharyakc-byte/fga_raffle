@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useId, cloneElement } from 'react'
 import { createPortal } from 'react-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api'
 import { TicketStack, TicketsModal } from './Tickets'
 import './styles.css'
@@ -42,22 +43,22 @@ const TONES = ['pink', 'yellow', 'blue', 'green']
 function Field({ label, required, hint, children }) {
   const id = useId()
   return (
-    <div className="field">
-      <label className="field-label" htmlFor={id}>{label}{required && <span className="req" aria-hidden="true"> *</span>}</label>
-      {cloneElement(children, { id, 'aria-required': required || undefined, 'aria-describedby': hint ? id + '-hint' : undefined })}
-      {hint && <p className="field-hint" id={id + '-hint'}>{hint}</p>}
-    </div>
+      <div className="field">
+        <label className="field-label" htmlFor={id}>{label}{required && <span className="req" aria-hidden="true"> *</span>}</label>
+        {cloneElement(children, { id, 'aria-required': required || undefined, 'aria-describedby': hint ? id + '-hint' : undefined })}
+        {hint && <p className="field-hint" id={id + '-hint'}>{hint}</p>}
+      </div>
   )
 }
 
 const ArrowIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 )
 
 /* ---------- raffle details popup (opened by the (i) icon) ---------- */
 const fmtDate = (iso) => iso
-  ? new Date(iso).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-  : 'To be announced'
+    ? new Date(iso).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+    : 'To be announced'
 
 function RaffleInfoModal({ r, onClose }) {
   useEffect(() => {
@@ -69,22 +70,22 @@ function RaffleInfoModal({ r, onClose }) {
   }, [onClose])
 
   return createPortal(
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={`About ${r.title}`} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head"><b>{r.title}</b><button className="btn g" onClick={onClose} aria-label="Close">✕</button></div>
-        <div className="info-body">
-          <dl className="info-list">
-            <dt>Draw date</dt><dd>{fmtDate(r.draw_at)}</dd>
-            <dt>Ticket price</dt><dd>{money(r.price_cents)}</dd>
-            <dt>Tickets</dt><dd>{r.cap} in this draw · {r.cap - r.sold} left</dd>
-            <dt>Prizes</dt><dd><ol>{r.prizes.map((p, i) => <li key={i}>{p.name}{p.value ? ` – ${p.value}` : ''}</li>)}</ol></dd>
-          </dl>
-          <h4>Terms and conditions</h4>
-          <div className="terms">{r.terms || 'No additional terms for this raffle.'}</div>
+      <div className="modal-bg" onClick={onClose}>
+        <div className="modal" role="dialog" aria-modal="true" aria-label={`About ${r.title}`} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-head"><b>{r.title}</b><button className="btn g" onClick={onClose} aria-label="Close">✕</button></div>
+          <div className="info-body">
+            <dl className="info-list">
+              <dt>Draw date</dt><dd>{fmtDate(r.draw_at)}</dd>
+              <dt>Ticket price</dt><dd>{money(r.price_cents)}</dd>
+              <dt>Tickets</dt><dd>{r.cap} in this draw · {r.cap - r.sold} left</dd>
+              <dt>Prizes</dt><dd><ol>{r.prizes.map((p, i) => <li key={i}>{p.name}{p.value ? ` – ${p.value}` : ''}</li>)}</ol></dd>
+            </dl>
+            <h4>Terms and conditions</h4>
+            <div className="terms">{r.terms || 'No additional terms for this raffle.'}</div>
+          </div>
         </div>
-      </div>
-    </div>,
-    document.body
+      </div>,
+      document.body
   )
 }
 
@@ -96,10 +97,10 @@ const ICONS = {
   award: <><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" /></>,
 }
 const Icon = ({ name, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 )
 const Chevron = () => (
-  <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
 )
 const ORDINAL = ['1st', '2nd', '3rd']
 const TIER = ['gold', 'silver', 'bronze']
@@ -111,27 +112,28 @@ function Podium({ prizes }) {
   const order = top.length >= 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0]   // 2nd | 1st | 3rd
   if (!top.length) return null
   return (
-    <div className="podium-wrap">
-      <div className="podium">
-        {order.map((i) => (
-          <div className={'podium-col ' + TIER[i]} key={i}>
-            <span className="podium-icon"><Icon name={TIER_ICON[i]} size={i === 0 ? 22 : 18} /></span>
-            <b className="podium-value">{top[i].value || top[i].name}</b>
-            <span className="podium-name">{top[i].value ? top[i].name : `${ORDINAL[i]} prize`}</span>
-            <div className="podium-bar"><span>{i + 1}</span></div>
-          </div>
-        ))}
+      <div className="podium-wrap">
+        <div className="podium">
+          {order.map((i) => (
+              <div className={'podium-col ' + TIER[i]} key={i}>
+                <span className="podium-icon"><Icon name={TIER_ICON[i]} size={i === 0 ? 22 : 18} /></span>
+                <b className="podium-value">{top[i].value || top[i].name}</b>
+                <span className="podium-name">{top[i].value ? top[i].name : `${ORDINAL[i]} prize`}</span>
+                <div className="podium-bar"><span>{i + 1}</span></div>
+              </div>
+          ))}
+        </div>
+        {rest.length > 0 && (
+            <ul className="podium-rest">
+              {rest.map((p, j) => <li key={j}><b>{j + 4}th</b> {p.name}{p.value ? ` – ${p.value}` : ''}</li>)}
+            </ul>
+        )}
       </div>
-      {rest.length > 0 && (
-        <ul className="podium-rest">
-          {rest.map((p, j) => <li key={j}><b>{j + 4}th</b> {p.name}{p.value ? ` – ${p.value}` : ''}</li>)}
-        </ul>
-      )}
-    </div>
   )
 }
 
-function RaffleCard({ r, reload }) {
+function RaffleCard({ r }) {
+  const queryClient = useQueryClient()   // the shared cache of data fetched from the server
   const [q, setQ] = useState(1), [first, setFirst] = useState(''), [last, setLast] = useState(''), [email, setEmail] = useState('')
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)   // last purchase: { email, emailed, tickets: [{number, name}] }
@@ -149,119 +151,123 @@ function RaffleCard({ r, reload }) {
     try {
       const res = await api.buy(r.id, { name, email, qty })   // the server emails the PDF before it answers
       setDone({ email, emailed: res.emailed, tickets: res.tickets.map((n) => ({ number: n, name })) })
-      confetti(); reload()
+      confetti(); queryClient.invalidateQueries({ queryKey: ['raffles'] })   // "the raffle list is out of date: fetch it again"
     } catch (e) { setErr(e.message) }
     setBusy(false)
   }
 
   return (
-    <div className="raffle-card">
-      <div className="raffle-head">
-        <div>
-          <div className="raffle-titlerow">
-            <h3 className="raffle-title">{r.title}</h3>
-            <button className="info-btn" aria-label={`More about ${r.title}`} title="Draw date and terms" onClick={() => setShowDetails(true)}>i</button>
+      <div className="raffle-card">
+        <div className="raffle-head">
+          <div>
+            <div className="raffle-titlerow">
+              <h3 className="raffle-title">{r.title}</h3>
+              <button className="info-btn" aria-label={`More about ${r.title}`} title="Draw date and terms" onClick={() => setShowDetails(true)}>i</button>
+            </div>
+            {r.subtitle && <p className="raffle-sub">{r.subtitle}</p>}
           </div>
-          {r.subtitle && <p className="raffle-sub">{r.subtitle}</p>}
+          <div className="price-pill">{money(r.price_cents)}<small>per ticket</small></div>
         </div>
-        <div className="price-pill">{money(r.price_cents)}<small>per ticket</small></div>
-      </div>
-      <div className="raffle-body">
-      <Podium prizes={r.prizes} />
-      <details className="acc">
-        <summary className="acc-head">
-          <span className="acc-title">Get your tickets</span>
-          <span className="acc-right">
+        <div className="raffle-body">
+          <Podium prizes={r.prizes} />
+          <details className="acc">
+            <summary className="acc-head">
+              <span className="acc-title">Get your tickets</span>
+              <span className="acc-right">
             <span className={'pill' + (left <= 10 ? ' low' : '')}>{left < 1 ? 'Sold out' : `${left} left`}</span>
             <Chevron />
           </span>
-        </summary>
-        <div className="acc-body">
-        <div className="form-stack">
-          <div className="form-grid">
-            <Field label="First name" required><input autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} /></Field>
-            <Field label="Last name" required><input autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} /></Field>
-          </div>
-          <Field label="Email address" required hint="Your tickets are emailed to this address as a PDF.">
-            <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          {left > 1 && (
-            <div className="field">
-              <span className="field-label">Number of tickets</span>
-              <div className="chips">
-                {[1, 3, 5, 10].filter((n) => n <= left).map((n) => (
-                  <button key={n} className={'chip' + (qty === n ? ' on' : '')} onClick={() => setQ(n)}>{n}</button>
-                ))}
+            </summary>
+            <div className="acc-body">
+              <div className="form-stack">
+                <div className="form-grid">
+                  <Field label="First name" required><input autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} /></Field>
+                  <Field label="Last name" required><input autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} /></Field>
+                </div>
+                <Field label="Email address" required hint="Your tickets are emailed to this address as a PDF.">
+                  <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                </Field>
+                {left > 1 && (
+                    <div className="field">
+                      <span className="field-label">Number of tickets</span>
+                      <div className="chips">
+                        {[1, 3, 5, 10].filter((n) => n <= left).map((n) => (
+                            <button key={n} className={'chip' + (qty === n ? ' on' : '')} onClick={() => setQ(n)}>{n}</button>
+                        ))}
+                      </div>
+                    </div>
+                )}
               </div>
+              <div className="form-foot">
+                <div className="buyrow">
+                  <div className="qty"><button aria-label="One fewer ticket" onClick={() => setQ(Math.max(1, qty - 1))}>−</button><b>{qty}</b><button aria-label="One more ticket" onClick={() => setQ(Math.min(left, qty + 1))}>+</button></div>
+                  <button className="btn buybtn" disabled={busy || !ready || left < 1} onClick={buy}>
+                    {busy ? 'Booking…' : left < 1 ? 'Sold out' : <>{`Buy ${qty} ticket${qty > 1 ? 's' : ''} · ${money(qty * r.price_cents)}`}<ArrowIcon /></>}
+                  </button>
+                </div>
+                {left > 0 && !ready && <p className="muted hint">Complete the fields marked * to continue</p>}
+              </div>
+              <p className="muted hint">{r.sold} of {r.cap} tickets sold · tickets are emailed as a PDF</p>
+              {err && <p className="err">{err}</p>}
+              {done && done.emailed && <p className="notice ok">✓ Your tickets were sent to {done.email} as a PDF. Check your spam folder if you can’t see it.</p>}
+              {done && !done.emailed && (
+                  <>
+                    <p className="notice warn">Your tickets are booked, but we couldn’t email them just now. Open them below and choose “Email my tickets again”.</p>
+                    <TicketStack tickets={done.tickets} info={info} onOpen={() => setOpen({ email: done.email, tickets: done.tickets })} />
+                  </>
+              )}
+              <button className="btn g" style={{ width: '100%', marginTop: 10 }} onClick={() => setOpen({ email, tickets: null })}>View My Tickets</button>
             </div>
+          </details>
+          {showDetails && <RaffleInfoModal r={r} onClose={() => setShowDetails(false)} />}
+          {open && <TicketsModal info={info} initialEmail={open.email} initialTickets={open.tickets}
+                                 onSendCode={(em) => api.sendCode(r.id, em)} onLookup={(em, code) => api.myTickets(r.id, em, code).then((x) => x.tickets)} onResend={(em) => api.resend(em, r.id)} onClose={() => setOpen(null)} />}
+          {r.last_winners.length > 0 && (
+              <details className="acc">
+                <summary className="acc-head">
+                  <span className="acc-title">Last draw</span>
+                  <span className="acc-right"><span className="acc-date">{fmtShort(r.last_date)}</span><Chevron /></span>
+                </summary>
+                <div className="acc-body">
+                  <table><tbody>{r.last_winners.map((w) => <tr key={w.prize}><td>{w.prize}</td><td>#{w.number}</td><td>{w.name}</td></tr>)}</tbody></table>
+                </div>
+              </details>
           )}
         </div>
-        <div className="form-foot">
-          <div className="buyrow">
-            <div className="qty"><button aria-label="One fewer ticket" onClick={() => setQ(Math.max(1, qty - 1))}>−</button><b>{qty}</b><button aria-label="One more ticket" onClick={() => setQ(Math.min(left, qty + 1))}>+</button></div>
-            <button className="btn buybtn" disabled={busy || !ready || left < 1} onClick={buy}>
-              {busy ? 'Booking…' : left < 1 ? 'Sold out' : <>{`Buy ${qty} ticket${qty > 1 ? 's' : ''} · ${money(qty * r.price_cents)}`}<ArrowIcon /></>}
-            </button>
-          </div>
-          {left > 0 && !ready && <p className="muted hint">Complete the fields marked * to continue</p>}
-        </div>
-        <p className="muted hint">{r.sold} of {r.cap} tickets sold · tickets are emailed as a PDF</p>
-        {err && <p className="err">{err}</p>}
-        {done && done.emailed && <p className="notice ok">✓ Your tickets were sent to {done.email} as a PDF. Check your spam folder if you can’t see it.</p>}
-        {done && !done.emailed && (
-          <>
-            <p className="notice warn">Your tickets are booked, but we couldn’t email them just now. Open them below and choose “Email my tickets again”.</p>
-            <TicketStack tickets={done.tickets} info={info} onOpen={() => setOpen({ email: done.email, tickets: done.tickets })} />
-          </>
-        )}
-        {r.sold !== 0 && <button className="btn g" style={{ width: '100%', marginTop: 10 }} onClick={() => setOpen({ email, tickets: null })}>View My Tickets</button>}
-        </div>
-      </details>
-      {showDetails && <RaffleInfoModal r={r} onClose={() => setShowDetails(false)} />}
-      {open && <TicketsModal info={info} initialEmail={open.email} initialTickets={open.tickets}
-        onSendCode={(em) => api.sendCode(r.id, em)} onLookup={(em, code) => api.myTickets(r.id, em, code).then((x) => x.tickets)} onResend={(em) => api.resend(em, r.id)} onClose={() => setOpen(null)} />}
-      {r.last_winners.length > 0 && (
-        <details className="acc">
-          <summary className="acc-head">
-            <span className="acc-title">Last draw</span>
-            <span className="acc-right"><span className="acc-date">{fmtShort(r.last_date)}</span><Chevron /></span>
-          </summary>
-          <div className="acc-body">
-            <table><tbody>{r.last_winners.map((w) => <tr key={w.prize}><td>{w.prize}</td><td>#{w.number}</td><td>{w.name}</td></tr>)}</tbody></table>
-          </div>
-        </details>
-      )}
       </div>
-    </div>
   )
 }
 
 function Public() {
-  const [list, setList] = useState(null), [fails, setFails] = useState(0)
-  const load = useCallback(() => api.raffles().then(setList).catch(() => setFails((n) => n + 1)), [])
-  useEffect(() => { load() }, [load])
-  // a free host can take up to a minute to wake the server, so keep trying instead of showing an error straight away
-  useEffect(() => {
-    if (list || fails === 0 || fails >= 20) return
-    const t = setTimeout(load, 4000)
-    return () => clearTimeout(t)
-  }, [list, fails, load])
+  // useQuery = "get this data from the server and keep it up to date for me"
+  const { data: list, isError, failureCount, refetch } = useQuery({
+    queryKey: ['raffles'],      // the name of this data in the cache
+    queryFn: api.raffles,       // the function that fetches it
+    retry: 20,                  // if it fails (e.g. the free server is asleep) try up to 20 more times...
+    retryDelay: 4000,           // ...waiting 4 seconds between tries
+    refetchInterval: 30_000,    // quietly refresh every 30 seconds so "tickets left" stays current
+  })
+
   if (!list) return (
-    <main>
-      <p className="muted">{fails >= 20 ? 'We couldn’t reach the server. Please try again in a minute.' : fails > 0 ? 'Waking up the server… this can take up to a minute.' : 'Loading…'}</p>
-      {fails >= 20 && <button className="btn" onClick={() => { setFails(0); load() }}>Try again</button>}
-    </main>
+      <main>
+        <p className="muted">
+          {isError ? 'We couldn’t reach the server. Please try again in a minute.'
+              : failureCount > 0 ? 'Waking up the server… this can take up to a minute.'
+                  : 'Loading…'}
+        </p>
+        {isError && <button className="btn" onClick={() => refetch()}>Try again</button>}
+      </main>
   )
 
   return (
-    <main>
-      <nav><div className="logo"><img style={{ height: '60px' }} src='https://fga.syntacks.au/fga-logo.png' alt="FGA" /></div></nav>
-      <h1>Win big in every <span className="grad">Raffle</span></h1>
-      <p className="muted">Every ticket is a chance to win. More tickets, better odds.</p>
-      {/* <div className="card"><b>Next draw in</b><div style={{ height: 8 }} /><Countdown /></div> */}
-      {list.length === 0 && <p className="muted">No raffles are running right now. Please check back soon!</p>}
-      <div className="raffles">{list.map((r) => <RaffleCard key={r.id} r={r} reload={load} />)}</div>
-    </main>
+      <main>
+        <nav><div className="logo"><img style={{ height: '60px' }} src='https://fga.syntacks.au/fga-logo.png' alt="FGA" /></div></nav>
+        <h1>Win big in every <span className="grad">Raffle</span></h1>
+        <p className="muted">Every ticket is a chance to win. More tickets, better odds.</p>
+        {/* <div className="card"><b>Next draw in</b><div style={{ height: 8 }} /><Countdown /></div> */}
+        {list.length === 0 && <p className="muted">No raffles are running right now. Please check back soon!</p>}
+        <div className="raffles">{list.map((r) => <RaffleCard key={r.id} r={r} />)}</div>
+      </main>
   )
 }
 
@@ -322,63 +328,63 @@ function Admin() {
   }
 
   if (!token) return (
-    <main><nav><div className="logo">🔒 Admin</div><a className="l" href="#">Back to site</a></nav>
-      <div className="card"><Field label="Admin password" required><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && login()} /></Field>
-        <button className="btn" style={{ marginTop: 16 }} onClick={login}>Enter</button>{msg && <p className="err">{msg}</p>}</div></main>
+      <main><nav><div className="logo">🔒 Admin</div><a className="l" href="#">Back to site</a></nav>
+        <div className="card"><Field label="Admin password" required><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && login()} /></Field>
+          <button className="btn" style={{ marginTop: 16 }} onClick={login}>Enter</button>{msg && <p className="err">{msg}</p>}</div></main>
   )
   if (!list) return <main><p className="muted">Loading…</p></main>
 
   return (
-    <main>
-      <nav><div className="logo">⚙️ Admin</div><a className="l" href="#" style={{ marginLeft: 16 }}>Back to site</a></nav>
-      {show && <div className="stage"><div>{show.title} · {show.prize}</div><div className={'n ' + (show.lock ? 'lock' : '')}>#{show.n}</div><div>{show.name || 'Drawing…'}</div></div>}
-      <button className="btn" onClick={addRaffle}>+ Add raffle</button> <span className="err">{msg}</span>
+      <main>
+        <nav><div className="logo">⚙️ Admin</div><a className="l" href="#" style={{ marginLeft: 16 }}>Back to site</a></nav>
+        {show && <div className="stage"><div>{show.title} · {show.prize}</div><div className={'n ' + (show.lock ? 'lock' : '')}>#{show.n}</div><div>{show.name || 'Drawing…'}</div></div>}
+        <button className="btn" onClick={addRaffle}>+ Add raffle</button> <span className="err">{msg}</span>
 
-      {list.map((r) => (
-        <div className="card admin-raffle" key={r.id}>
-          <div className="row"><b>{r.title || 'Untitled'} {!r.active && <span className="muted">(hidden)</span>}</b>
-            <span className="muted" style={{ textAlign: 'right' }}>{r.sold}/{r.cap} sold · {money(r.sold * r.price_cents)}</span></div>
-          <div className="form-stack">
-            <div className="form-grid">
-              <Field label="Title" required><input value={r.title} onChange={(e) => patch(r.id, { title: e.target.value })} /></Field>
-              <Field label="Subtitle"><input value={r.subtitle} onChange={(e) => patch(r.id, { subtitle: e.target.value })} /></Field>
+        {list.map((r) => (
+            <div className="card admin-raffle" key={r.id}>
+              <div className="row"><b>{r.title || 'Untitled'} {!r.active && <span className="muted">(hidden)</span>}</b>
+                <span className="muted" style={{ textAlign: 'right' }}>{r.sold}/{r.cap} sold · {money(r.sold * r.price_cents)}</span></div>
+              <div className="form-stack">
+                <div className="form-grid">
+                  <Field label="Title" required><input value={r.title} onChange={(e) => patch(r.id, { title: e.target.value })} /></Field>
+                  <Field label="Subtitle"><input value={r.subtitle} onChange={(e) => patch(r.id, { subtitle: e.target.value })} /></Field>
+                </div>
+                <div className="form-grid">
+                  <Field label="Ticket price ($)" required><input type="number" min="1" step="0.5" value={r.price} onChange={(e) => patch(r.id, { price: e.target.value })} /></Field>
+                  <Field label="Tickets per draw" required><input type="number" min="1" value={r.cap} onChange={(e) => patch(r.id, { cap: +e.target.value || 1 })} /></Field>
+                  <Field label="Ticket colour"><select value={r.tone} onChange={(e) => patch(r.id, { tone: e.target.value })}>{TONES.map((t) => <option key={t} value={t}>{t}</option>)}</select></Field>
+                </div>
+                <div className="form-grid">
+                  <Field label="Draw date and time" hint="Leave empty to show “To be announced”."><input type="datetime-local" value={r.draw_at || ''} onChange={(e) => patch(r.id, { draw_at: e.target.value })} /></Field>
+                </div>
+                <Field label="Terms and conditions" hint="Shown in the (i) popup on the website. One term per line.">
+                  <textarea rows={5} placeholder="e.g. Winners are notified by email." value={r.terms || ''} onChange={(e) => patch(r.id, { terms: e.target.value })} />
+                </Field>
+              </div>
+              <label className="chk"><input type="checkbox" checked={r.active} onChange={(e) => patch(r.id, { active: e.target.checked })} /> Visible on website</label>
+              <b className="sect">Prizes (top = 1st)</b>
+              {r.prizes.map((p, i) => (
+                  <div className="prize-row" key={i}>
+                    <Field label="Prize name"><input value={p.name} onChange={(e) => setPrize(r, i, 'name', e.target.value)} /></Field>
+                    <Field label="What they win"><input value={p.value} onChange={(e) => setPrize(r, i, 'value', e.target.value)} /></Field>
+                    <button className="btn g iconbtn" aria-label="Remove prize" onClick={() => patch(r.id, { prizes: r.prizes.filter((_, j) => j !== i) })}>✕</button>
+                  </div>
+              ))}
+              <button className="btn g" onClick={() => patch(r.id, { prizes: [...r.prizes, { name: `${['1st', '2nd', '3rd'][r.prizes.length] || r.prizes.length + 1 + 'th'} Prize`, value: '' }] })}>+ Add prize</button>
+              <div className="row actions">
+                <button className="btn" onClick={() => save(r)}>Save</button>
+                <button className="btn" disabled={busy || !r.sold} onClick={() => draw(r)}>🎰 Run draw</button>
+                <button className="btn g" onClick={() => toggleSales(r)}>{sales[r.id] ? 'Hide sales' : 'View sales'}</button>
+                <button className="btn g" onClick={() => remove(r)}>Delete</button>
+              </div>
+              {note[r.id] && <p className={note[r.id].includes('✓') ? 'muted' : 'err'}>{note[r.id]}</p>}
+              {sales[r.id] && (
+                  <div className="tw"><table><thead><tr><th>#</th><th>Name</th><th>Email</th></tr></thead>
+                    <tbody>{sales[r.id].map((t) => <tr key={t.number}><td>{t.number}</td><td>{t.name}</td><td>{t.email}</td></tr>)}</tbody></table></div>
+              )}
             </div>
-            <div className="form-grid">
-              <Field label="Ticket price ($)" required><input type="number" min="1" step="0.5" value={r.price} onChange={(e) => patch(r.id, { price: e.target.value })} /></Field>
-              <Field label="Tickets per draw" required><input type="number" min="1" value={r.cap} onChange={(e) => patch(r.id, { cap: +e.target.value || 1 })} /></Field>
-              <Field label="Ticket colour"><select value={r.tone} onChange={(e) => patch(r.id, { tone: e.target.value })}>{TONES.map((t) => <option key={t} value={t}>{t}</option>)}</select></Field>
-            </div>
-            <div className="form-grid">
-              <Field label="Draw date and time" hint="Leave empty to show “To be announced”."><input type="datetime-local" value={r.draw_at || ''} onChange={(e) => patch(r.id, { draw_at: e.target.value })} /></Field>
-            </div>
-            <Field label="Terms and conditions" hint="Shown in the (i) popup on the website. One term per line.">
-              <textarea rows={5} placeholder="e.g. Winners are notified by email." value={r.terms || ''} onChange={(e) => patch(r.id, { terms: e.target.value })} />
-            </Field>
-          </div>
-          <label className="chk"><input type="checkbox" checked={r.active} onChange={(e) => patch(r.id, { active: e.target.checked })} /> Visible on website</label>
-          <b className="sect">Prizes (top = 1st)</b>
-          {r.prizes.map((p, i) => (
-            <div className="prize-row" key={i}>
-              <Field label="Prize name"><input value={p.name} onChange={(e) => setPrize(r, i, 'name', e.target.value)} /></Field>
-              <Field label="What they win"><input value={p.value} onChange={(e) => setPrize(r, i, 'value', e.target.value)} /></Field>
-              <button className="btn g iconbtn" aria-label="Remove prize" onClick={() => patch(r.id, { prizes: r.prizes.filter((_, j) => j !== i) })}>✕</button>
-            </div>
-          ))}
-          <button className="btn g" onClick={() => patch(r.id, { prizes: [...r.prizes, { name: `${['1st', '2nd', '3rd'][r.prizes.length] || r.prizes.length + 1 + 'th'} Prize`, value: '' }] })}>+ Add prize</button>
-          <div className="row actions">
-            <button className="btn" onClick={() => save(r)}>Save</button>
-            <button className="btn" disabled={busy || !r.sold} onClick={() => draw(r)}>🎰 Run draw</button>
-            <button className="btn g" onClick={() => toggleSales(r)}>{sales[r.id] ? 'Hide sales' : 'View sales'}</button>
-            <button className="btn g" onClick={() => remove(r)}>Delete</button>
-          </div>
-          {note[r.id] && <p className={note[r.id].includes('✓') ? 'muted' : 'err'}>{note[r.id]}</p>}
-          {sales[r.id] && (
-            <div className="tw"><table><thead><tr><th>#</th><th>Name</th><th>Email</th></tr></thead>
-              <tbody>{sales[r.id].map((t) => <tr key={t.number}><td>{t.number}</td><td>{t.name}</td><td>{t.email}</td></tr>)}</tbody></table></div>
-          )}
-        </div>
-      ))}
-    </main>
+        ))}
+      </main>
   )
 }
 
